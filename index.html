@@ -133,13 +133,17 @@
 
             
             // initialization
+            bridge.engine = 'unity'
             bridge
                 .initialize()
                 .then(() => {
+                    bridge.game.setLoadingProgress(0)
                     bridge.advertisement.on('banner_state_changed', state => sendMessageToUnity('OnBannerStateChanged', state))
                     bridge.advertisement.on('interstitial_state_changed', state => sendMessageToUnity('OnInterstitialStateChanged', state))
                     bridge.advertisement.on('rewarded_state_changed', state => sendMessageToUnity('OnRewardedStateChanged', state))
                     bridge.game.on('visibility_state_changed', state => sendMessageToUnity('OnVisibilityStateChanged', state))
+                    bridge.platform.on('audio_state_changed', isEnabled => sendMessageToUnity('OnAudioStateChanged', isEnabled.toString()))
+                    bridge.platform.on('pause_state_changed', isPaused => sendMessageToUnity('OnPauseStateChanged', isPaused.toString()))
 
                     if (bridge.platform.id === bridge.PLATFORM_ID.GAME_DISTRIBUTION || bridge.platform.id === bridge.PLATFORM_ID.YANDEX) {
                         bridge.advertisement.showInterstitial()
@@ -157,7 +161,7 @@
                                 streamingAssetsUrl: 'StreamingAssets',
                                 companyName: 'DefaultCompany',
                                 productName: 'Deadly Descent',
-                                productVersion: '53',
+                                productVersion: '77.1',
                                 // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
                                 // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
                             },
@@ -201,6 +205,10 @@
                 } else {
                     return ''
                 }
+            }
+
+            window.getIsPlatformAudioEnabled = function() {
+                return bridge.platform.isAudioEnabled.toString()
             }
 
             window.getIsPlatformGetAllGamesSupported = function() {
@@ -285,6 +293,14 @@
             window.getPlayerPhotos = function() {
                 if (bridge.player.photos.length > 0) {
                     return JSON.stringify(bridge.player.photos)
+                }
+
+                return ''
+            }
+
+            window.getPlayerExtra = function() {
+                if (bridge.player.extra) {
+                    return JSON.stringify(bridge.player.extra)
                 }
 
                 return ''
@@ -401,6 +417,10 @@
             window.getIsBannerSupported = function() {
                 return bridge.advertisement.isBannerSupported.toString()
             }
+
+            window.getIsInterstitialSupported = function() {
+                return bridge.advertisement.isInterstitialSupported.toString()
+            }
             
             window.getMinimumDelayBetweenInterstitial = function() {
                 return bridge.advertisement.minimumDelayBetweenInterstitial.toString()
@@ -410,26 +430,32 @@
                 bridge.advertisement.setMinimumDelayBetweenInterstitial(options)
             }
 
-            window.showBanner = function(options) {
-                if (options) {
-                    options = JSON.parse(options)
-                } else {
-                    options = { }
-                }
+            window.getIsRewardedSupported = function() {
+                return bridge.advertisement.isRewardedSupported.toString()
+            }
 
-                bridge.advertisement.showBanner(options)
+            window.getRewardedPlacement = function() {
+                if (bridge.advertisement.rewardedPlacement) {
+                    return bridge.advertisement.rewardedPlacement
+                } else {
+                    return ''
+                }
+            }
+
+            window.showBanner = function(position, placement) {
+                bridge.advertisement.showBanner(position, placement)
             }
 
             window.hideBanner = function() {
                 bridge.advertisement.hideBanner()
             }
 
-            window.showInterstitial = function() {
-                bridge.advertisement.showInterstitial()
+            window.showInterstitial = function(placement) {
+                bridge.advertisement.showInterstitial(placement)
             }
 
-            window.showRewarded = function() {
-                bridge.advertisement.showRewarded()
+            window.showRewarded = function(placement) {
+                bridge.advertisement.showRewarded(placement)
             }
 
             window.checkAdBlock = function() {
@@ -563,92 +589,43 @@
             }
 
 
-            // leaderboard
-            window.getIsLeaderboardSupported = function() {
-                return bridge.leaderboard.isSupported.toString()
+            // leaderboards
+            window.getLeaderboardsType = function() {
+                return bridge.leaderboards.type
             }
 
-            window.getIsLeaderboardNativePopupSupported = function() {
-                return bridge.leaderboard.isNativePopupSupported.toString()
-            }
-
-            window.getIsLeaderboardSetScoreSupported = function() {
-                return bridge.leaderboard.isSetScoreSupported.toString()
-            }
-
-            window.getIsLeaderboardGetScoreSupported = function() {
-                return bridge.leaderboard.isGetScoreSupported.toString()
-            }
-
-            window.getIsLeaderboardGetEntriesSupported = function() {
-                return bridge.leaderboard.isGetEntriesSupported.toString()
-            }
-
-            window.leaderboardSetScore = function(options) {
-                if (options) {
-                    options = JSON.parse(options)
-                }
-
-                bridge.leaderboard.setScore(options)
+            window.leaderboardsSetScore = function(id, score) {
+                score = parseInt(score)
+                bridge.leaderboards.setScore(id, score)
                     .then(() => {
-                        sendMessageToUnity('OnLeaderboardSetScoreCompleted', 'true')
+                        sendMessageToUnity('OnLeaderboardsSetScoreCompleted', 'true')
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnLeaderboardSetScoreCompleted', 'false')
+                        sendMessageToUnity('OnLeaderboardsSetScoreCompleted', 'false')
                     })
             }
 
-            window.leaderboardGetScore = function(options) {
-                if (options) {
-                    options = JSON.parse(options)
-                }
-
-                bridge.leaderboard.getScore(options)
+            window.leaderboardsGetEntries = function(id) {
+                bridge.leaderboards.getEntries(id)
                     .then(data => {
                         if (data) {
-                            if (typeof data !== 'string') {
-                                data = JSON.stringify(data)
-                            }
-
-                            sendMessageToUnity('OnLeaderboardGetScoreCompleted', data)
+                            sendMessageToUnity('OnLeaderboardsGetEntriesCompletedSuccess', JSON.stringify(data))
                         } else {
-                            sendMessageToUnity('OnLeaderboardGetScoreCompleted', '')
+                            sendMessageToUnity('OnLeaderboardsGetEntriesCompletedSuccess', '')
                         }
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnLeaderboardGetScoreCompleted', 'false')
+                        sendMessageToUnity('OnLeaderboardsGetEntriesCompletedFailed', 'false')
                     })
             }
 
-            window.leaderboardGetEntries = function(options) {
-                if (options) {
-                    options = JSON.parse(options)
-                }
-
-                bridge.leaderboard.getEntries(options)
-                    .then(data => {
-                        if (data) {
-                            sendMessageToUnity('OnLeaderboardGetEntriesCompletedSuccess', JSON.stringify(data))
-                        } else {
-                            sendMessageToUnity('OnLeaderboardGetEntriesCompletedSuccess', '')
-                        }
+            window.leaderboardsShowNativePopup = function(id) {
+                bridge.leaderboards.showNativePopup(id)
+                      .then(() => {
+                        sendMessageToUnity('OnLeaderboardsShowNativePopupCompleted', 'true')
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnLeaderboardGetEntriesCompletedFailed', 'false')
-                    })
-            }
-
-            window.leaderboardShowNativePopup = function(options) {
-                if (options) {
-                    options = JSON.parse(options)
-                }
-
-                bridge.leaderboard.showNativePopup(options)
-                    .then(() => {
-                        sendMessageToUnity('OnLeaderboardShowNativePopupCompleted', 'true')
-                    })
-                    .catch(error => {
-                        sendMessageToUnity('OnLeaderboardShowNativePopupCompleted', 'false')
+                        sendMessageToUnity('OnLeaderboardsShowNativePopupCompleted', 'false')
                     })
             }
 
@@ -676,11 +653,19 @@
 
             window.paymentsConsumePurchase = function(id) {
                 bridge.payments.consumePurchase(id)
-                    .then(() => {
-                        sendMessageToUnity('OnPaymentsConsumePurchaseCompleted', 'true')
+                    .then(data => {
+                        if (data) {
+                            if (typeof data !== 'string') {
+                                data = JSON.stringify(data)
+                            }
+
+                            sendMessageToUnity('OnPaymentsConsumePurchaseCompleted', data)
+                        } else {
+                            sendMessageToUnity('OnPaymentsConsumePurchaseCompleted', '')
+                        }
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnPaymentsConsumePurchaseCompleted', 'false')
+                        sendMessageToUnity('OnPaymentsConsumePurchaseFailed', '')
                     })
             }
 
@@ -698,7 +683,7 @@
                         }
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnPaymentsGetCatalogCompletedFailed', 'false')
+                        sendMessageToUnity('OnPaymentsGetCatalogCompletedFailed', '')
                     })
             }
 
@@ -716,7 +701,7 @@
                         }
                     })
                     .catch(error => {
-                        sendMessageToUnity('OnPaymentsGetPurchasesCompletedFailed', 'false')
+                        sendMessageToUnity('OnPaymentsGetPurchasesCompletedFailed', '')
                     })
             }
 

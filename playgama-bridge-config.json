@@ -1,6 +1,7 @@
 
 {
-    "platforms" : {
+    "disableLoadingLogo" : true,
+    "platforms"          : {
         "game_distribution" : {
             "gameId" : ""
         },
@@ -16,14 +17,53 @@
             "devId" : "",
             "publisherId" : ""
         },
+        "huawei"            : {
+            "appId" : ""
+        },
+        "msn"               : {
+            "gameId" : ""
+        },
+        "discord"           : {
+            "appId" : ""
+        },
+        "gamepush"          : {
+            "projectId" : "",
+            "publicToken" : ""
+        },
+        "jio_games"         : {
+            "packageName" : ""
+        },
+        "crazy_games"       : {
+            "xsollaProjectId" : "293298",
+            "isSandbox"       : false,
+            "useUserToken"    : false
+        },
         "facebook"          : {
-            "bannerPlacementId" : "",
-            "interstitialPlacements" : [
-            ],
-            "rewardedPlacements"     : [
-            ]
+            "subscribeForNotificationsOnStart" : true,
+            "sendAnalyticsEvents"              : false
+        },
+        "yandex"            : {
+            "useSignedData" : false,
+            "sendAnalyticsEvents" : false
+        },
+        "youtube"           : {
+            "sendAnalyticsEvents" : false
         }
     },
-    "payments"  : [
-    ]
+    "advertisement"      : {
+        "interstitial" : {
+            "preloadOnStart" : true
+        },
+        "rewarded"     : {
+            "preloadOnStart" : true
+        },
+        "useBuiltInErrorPopup" : true,
+        "backfillId"           : ""
+    },
+    "payments"           : [
+    ],
+    "leaderboards"       : [
+    ],
+    "sendAnalyticsEvents" : true,
+    "forciblySetPlatformId" : "vk"
 }
